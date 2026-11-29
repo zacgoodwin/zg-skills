@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #0f141f; color: #eef1f6; font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+form { max-width: 440px; margin: 0 auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 20px; margin: 0 0 2px; }
+.hint { margin: 0; color: #9aa5b8; }
+label { display: flex; flex-direction: column; gap: 5px; color: #9aa5b8; font-size: 13px; flex: 1; }
+label.check { flex-direction: row; align-items: center; gap: 8px; color: #eef1f6; font-size: 15px; }
+.pair { display: flex; gap: 12px; }
+input[type=text], input[type=password], input[type=date], input[type=time], select {
+  font: inherit; font-size: 15px; color: #eef1f6; background: #1a2130; border: 1px solid #2c3648; border-radius: 9px; padding: 9px 11px; width: 100%; color-scheme: dark;
+}
+input:focus, select:focus { outline: 2px solid #6ea8fe; outline-offset: 1px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: #6ea8fe; }
+.buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 9px; padding: 9px 16px; background: #6ea8fe; color: #0b1220; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.ghost { background: transparent; color: #9aa5b8; border: 1px solid #2c3648; }
+#msg { margin: 0; min-height: 1.4em; color: #9aa5b8; }
+#msg.ok { color: #6fdc8c; }
+#msg.bad { color: #ff8b8b; }

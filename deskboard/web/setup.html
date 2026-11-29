@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deskboard setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/form.css">
+</head>
+<body>
+<form id="f" autocomplete="off">
+  <h1>Connect Deskboard to plMail</h1>
+  <p class="hint">Deskboard reads your inboxes and calendar from plMail. In plMail, open Settings, then App passwords, and create one named Deskboard. It is shown once, so copy it straight into the box below.</p>
+  <label>plMail address
+    <input id="base" type="text" placeholder="https://zmail.zoph.net" required>
+  </label>
+  <label>App password
+    <input id="token" type="password" placeholder="plmail_…">
+  </label>
+  <p id="msg" role="status"></p>
+  <div class="buttons">
+    <button type="submit" id="save">Connect</button>
+  </div>
+</form>
+<script src="local.js"></script>
+<script>
+(function () {
+  var cfg = window.DESKBOARD, $ = function (id) { return document.getElementById(id); };
+  function api(path, body) {
+    var o = { headers: { 'X-Deskboard-Key': cfg.key } };
+    if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return fetch(path, o).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }); });
+  }
+  api('/api/setup').then(function (s) {
+    if (s.baseUrl) $('base').value = s.baseUrl;
+    if (s.hasToken) $('token').placeholder = 'Saved. Leave empty to keep it.';
+    if (s.demo) { $('msg').textContent = 'Running with sample data (--demo). Restart without --demo to use what you save here.'; }
+  }).catch(function () {});
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('save').disabled = true;
+    $('msg').className = '';
+    $('msg').textContent = 'Checking…';
+    api('/api/setup', { baseUrl: $('base').value, token: $('token').value }).then(function (r) {
+      $('msg').className = 'ok';
+      var n = r.accounts.length;
+      $('msg').textContent = 'Connected. Found ' + n + ' mailbox' + (n === 1 ? '' : 'es') + (n ? ' (' + r.accounts.join(', ') + ')' : '') +
+        (r.calendar ? ' and a calendar.' : '. No calendar yet: add a mailbox in plMail first.') + ' You can close this tab.';
+      $('token').value = '';
+      $('save').disabled = false;
+    }).catch(function (err) {
+      $('msg').className = 'bad';
+      $('msg').textContent = err.message;
+      $('save').disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

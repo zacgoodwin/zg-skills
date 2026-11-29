@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Build Windows zip
+        run: |
+          mkdir -p dist/Deskboard
+          GOOS=windows GOARCH=amd64 go build -trimpath \
+            -ldflags "-s -w -H=windowsgui -X main.version=${GITHUB_REF_NAME}" \
+            -o dist/Deskboard/deskboard.exe .
+          cp -r wallpaper dist/Deskboard/wallpaper
+          cp README.md dist/Deskboard/
+          cd dist && zip -r deskboard-windows.zip Deskboard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deskboard-windows
+          path: dist/deskboard-windows.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/deskboard-windows.zip

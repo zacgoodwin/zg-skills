@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deskboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="board">
+  <header id="top">
+    <div id="clock">
+      <div id="time"></div>
+      <div id="date"></div>
+    </div>
+    <div id="actions">
+      <button id="add-event" type="button"><span class="plus">+</span> New event</button>
+      <button id="add-mail" type="button"><span class="plus">+</span> New email</button>
+    </div>
+  </header>
+
+  <div id="notice" hidden></div>
+
+  <div id="columns">
+    <section id="agenda" aria-label="Calendar">
+      <h2><button type="button" id="open-calendar" class="heading">Coming up</button><span id="due-count" class="pill" hidden></span></h2>
+      <div id="days"></div>
+    </section>
+    <section id="mail" aria-label="Email"></section>
+  </div>
+
+  <footer id="status">
+    <span id="updated"></span>
+    <button id="refresh" type="button" title="Sync now">Sync now</button>
+  </footer>
+</main>
+<script src="local.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

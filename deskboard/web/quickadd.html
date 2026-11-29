@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New event</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/form.css">
+</head>
+<body>
+<form id="f" autocomplete="off">
+  <h1>New event</h1>
+  <label>What
+    <input id="title" type="text" maxlength="200" placeholder="Math test, practice, shift at work" autofocus required>
+  </label>
+  <div class="pair">
+    <label>Date
+      <input id="date" type="date" required>
+    </label>
+    <label id="time-wrap">Starts
+      <input id="time" type="time" step="300">
+    </label>
+  </div>
+  <label class="check"><input id="allday" type="checkbox"> All day</label>
+  <label id="len-wrap">How long
+    <select id="len">
+      <option value="30">30 minutes</option>
+      <option value="60" selected>1 hour</option>
+      <option value="90">1.5 hours</option>
+      <option value="120">2 hours</option>
+      <option value="180">3 hours</option>
+    </select>
+  </label>
+  <label>Calendar
+    <select id="cal"></select>
+  </label>
+  <p id="msg" role="status"></p>
+  <div class="buttons">
+    <button type="button" id="cancel" class="ghost">Cancel</button>
+    <button type="submit" id="save">Add to calendar</button>
+  </div>
+</form>
+<script src="local.js"></script>
+<script>
+(function () {
+  var cfg = window.DESKBOARD, $ = function (id) { return document.getElementById(id); };
+  function api(path, body) {
+    var o = { headers: { 'X-Deskboard-Key': cfg.key } };
+    if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return fetch(path, o).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; }); });
+  }
+  var now = new Date();
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  $('date').value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  var next = new Date(now.getTime() + 60 * 60 * 1000);
+  $('time').value = pad(next.getHours()) + ':00';
+
+  function sync() {
+    var all = $('allday').checked;
+    $('time-wrap').style.visibility = all ? 'hidden' : 'visible';
+    $('len-wrap').style.display = all ? 'none' : '';
+  }
+  $('allday').addEventListener('change', sync);
+  $('cancel').addEventListener('click', function () { window.close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.close(); });
+
+  api('/api/state').then(function (s) {
+    var cals = (s.calendars || []).filter(function (c) { return c.writable; });
+    if (cals.length === 0) { $('msg').textContent = 'No calendar here accepts new events. Add one in plMail.'; $('save').disabled = true; return; }
+    cals.forEach(function (c) {
+      var o = document.createElement('option');
+      o.value = c.id; o.textContent = c.name; o.selected = c.isDefault;
+      $('cal').appendChild(o);
+    });
+  }).catch(function (e) { $('msg').textContent = e.message; });
+
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('save').disabled = true;
+    $('msg').className = '';
+    $('msg').textContent = 'Saving…';
+    api('/api/events', {
+      title: $('title').value,
+      date: $('date').value,
+      time: $('time').value,
+      allDay: $('allday').checked,
+      durationMinutes: Number($('len').value),
+      calendarId: $('cal').value,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    }).then(function () {
+      $('msg').className = 'ok';
+      $('msg').textContent = 'Added.';
+      setTimeout(function () {
+        window.close();
+        // A normal browser tab cannot close itself, so reset for the next one.
+        $('title').value = ''; $('save').disabled = false; $('title').focus();
+      }, 700);
+    }).catch(function (err) {
+      $('msg').className = 'bad';
+      $('msg').textContent = err.message;
+      $('save').disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>
