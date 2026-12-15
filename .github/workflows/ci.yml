@@ -14,6 +14,7 @@ jobs:
       z-adversarial-review: ${{ steps.filter.outputs.z-adversarial-review }}
       zg-doc-integrity: ${{ steps.filter.outputs.zg-doc-integrity }}
       zg-verify-claims: ${{ steps.filter.outputs.zg-verify-claims }}
+      kata-dispatch: ${{ steps.filter.outputs.kata-dispatch }}
       dev-as-ai: ${{ steps.filter.outputs.dev-as-ai }}
       dev-as-human: ${{ steps.filter.outputs.dev-as-human }}
     steps:
@@ -33,6 +34,8 @@ jobs:
               - 'skills/z-adversarial-review/lib/cli.ts'
             zg-verify-claims:
               - 'skills/zg-verify-claims/**'
+            kata-dispatch:
+              - 'skills/kata-dispatch/**'
             dev-as-ai:
               - 'skills/dev-as-ai/**'
             dev-as-human:
@@ -89,6 +92,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: bash tests/gate.sh
+
+  kata-dispatch:
+    needs: changes
+    if: needs.changes.outputs.kata-dispatch == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/kata-dispatch
+    steps:
+      - uses: actions/checkout@v4
       - run: bash tests/gate.sh
 
   dev-as-ai:
