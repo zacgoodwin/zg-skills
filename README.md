@@ -15,6 +15,7 @@ convention: each skill lives at `skills/<name>/SKILL.md`.
 | [kata-dispatch](skills/kata-dispatch) | [![](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzacgoodwin%2Fzg-skills%2Fmain%2Fskills%2Fkata-dispatch%2FVERSION&query=%24&label=)](skills/kata-dispatch/CHANGELOG.md) | Hermes skill: turns each ready Kata issue into a pull request through its own Coder workspace. |
 | [dev-as-ai](skills/dev-as-ai) | [![](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzacgoodwin%2Fzg-skills%2Fmain%2Fskills%2Fdev-as-ai%2FVERSION&query=%24&label=)](skills/dev-as-ai/CHANGELOG.md) | Switches this repo's commit identity and the `gh` CLI account to the AI dev bot. |
 | [dev-as-human](skills/dev-as-human) | [![](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzacgoodwin%2Fzg-skills%2Fmain%2Fskills%2Fdev-as-human%2FVERSION&query=%24&label=)](skills/dev-as-human/CHANGELOG.md) | Switches them back to the human account. |
+| [banned-words-check](skills/banned-words-check) | [![](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fzacgoodwin%2Fzg-skills%2Fmain%2Fskills%2Fbanned-words-check%2FVERSION&query=%24&label=)](skills/banned-words-check/CHANGELOG.md) | Checks copy against a list of banned words and phrases, then rewrites each hit in plain words. |
 
 `stack-ship` invokes `z-adversarial-review` as part of its pipeline, but
 each skill is self-contained (own tests, own version, own CHANGELOG) and
@@ -45,6 +46,7 @@ npx skills add zacgoodwin/zg-skills --skill zg-doc-integrity
 npx skills add zacgoodwin/zg-skills --skill zg-verify-claims
 npx skills add zacgoodwin/zg-skills --skill dev-as-ai
 npx skills add zacgoodwin/zg-skills --skill dev-as-human
+npx skills add zacgoodwin/zg-skills --skill banned-words-check
 ```
 
 Or clone straight into Claude Code's skills directory the way the previous
@@ -52,7 +54,7 @@ standalone repos did:
 
 ```bash
 git clone --filter=blob:none --sparse https://github.com/zacgoodwin/zg-skills.git ~/.claude/skills/zg-skills
-cd ~/.claude/skills/zg-skills && git sparse-checkout set skills/stack-ship skills/z-adversarial-review skills/zg-doc-integrity skills/zg-verify-claims skills/dev-as-ai skills/dev-as-human
+cd ~/.claude/skills/zg-skills && git sparse-checkout set skills/stack-ship skills/z-adversarial-review skills/zg-doc-integrity skills/zg-verify-claims skills/dev-as-ai skills/dev-as-human skills/banned-words-check
 ```
 
 ## Layout
@@ -66,6 +68,7 @@ skills/
   kata-dispatch/           SKILL.md, README.md, VERSION, CHANGELOG.md, scripts/, tests/
   dev-as-ai/               SKILL.md, README.md, VERSION, CHANGELOG.md, tests/
   dev-as-human/            SKILL.md, README.md, VERSION, CHANGELOG.md, tests/
+  banned-words-check/      SKILL.md, README.md, VERSION, CHANGELOG.md
 scripts/
   bump-version.sh           bump a skill's VERSION or package.json version
   release-ci.sh             CI step: tag + release any skill not yet tagged
