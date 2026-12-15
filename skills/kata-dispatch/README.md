@@ -3,8 +3,8 @@
 Hermes skill that turns ready [Kata](https://github.com/kenn-io/kata) issues
 into pull requests. Each issue gets its own Coder workspace from the `agent`
 template, which runs Claude Code on that issue and opens one PR. Hermes claims
-the issue, checks the PR and CI itself, then closes the issue with the PR link.
-It never merges.
+the issue, checks the PR and CI itself, and closes the issue when the PR merges.
+It never merges a PR, and it takes only issues labelled `harness:claude`.
 
 This one is for a Hermes profile, not for Claude Code: the frontmatter uses
 Hermes fields, and the steps call `kata` and `coder-cli` in the Hermes
@@ -12,7 +12,7 @@ container.
 
 ## Install
 
-Copy both files into the Hermes profile that runs dispatch:
+Merging here does not update Hermes. Copy both files into the Hermes profile that runs dispatch:
 
 | File | Goes to |
 |---|---|
@@ -36,9 +36,8 @@ when the two lists differ.
 
 ## Known gaps
 
-- It closes the issue when the PR is open and green, not when it merges. A
-  blocked issue can start before `main` has the code it needs.
-- It takes issues that have no `harness:*` label, which includes parent specs.
+- A workspace stays up until its PR merges, because that is the only place with
+  a GitHub login. `MAX_WORKSPACES` in `SKILL.md` caps how many can pile up.
 - The monitor prints `none` when Kata returns an error, so a bad token looks
   like an empty queue.
 

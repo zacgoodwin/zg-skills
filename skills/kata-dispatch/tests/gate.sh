@@ -28,26 +28,54 @@ is "monitor PROJECTS matches the project table" "$script" "$table"
 
 if sh -n "$tmp/monitor.sh"; then ok "monitor syntax"; else bad "monitor syntax"; fi
 
-# Stub both CLIs and check the snapshot itself.
-mkdir "$tmp/bin"
+# coder-cli joins its arguments with spaces (cli/ssh.go), so a command that needs
+# inner quotes must be one argument or it runs in the wrong directory.
+if grep -qE "ssh [^ ]+ -- bash -lc" "$tmp/skill.md" "$tmp/monitor.sh"; then
+  bad "remote bash -lc command is not one quoted argument"
+else ok "remote commands keep their quotes"; fi
+if grep -oE 'kata next [^`]*' "$tmp/skill.md" | grep -qv -- '--label harness:claude'; then
+  bad "a kata next call in SKILL.md does not filter on harness:claude"
+else ok "SKILL.md filters on harness:claude"; fi
+
+# Stub both CLIs and check the snapshot itself. The coder-cli stub reads stdin
+# and joins its arguments, as the real one does.
+mkdir -p "$tmp/bin" "$tmp/home/repo"
 cat >"$tmp/bin/kata" <<'STUB'
 #!/bin/sh
-echo '{"issues":[{"ref":"ab12","title":"x"}]}'
+case "$*" in
+  *"--label harness:claude"*) echo '{"issue":{"ref":"ab12","title":"x"}}' ;;
+  *) echo '{"issue":{"ref":"spec","title":"a parent spec"}}' ;;
+esac
 STUB
 cat >"$tmp/bin/coder-cli" <<'STUB'
 #!/bin/sh
 case "$1" in
-  list) echo '[{"name":"zac-dev","latest_build":{"status":"running"}},{"name":"kata-ab12","latest_build":{"status":"running"}}]' ;;
-  ssh) echo 'DONE: opened a PR' ;;
+  list) echo '[{"name":"zac-dev","latest_build":{"status":"running"}},{"name":"kata-ab12","latest_build":{"status":"running"}},{"name":"kata-cd34","latest_build":{"status":"running"}},{"name":"kata-ef56","latest_build":{"status":"stopped"}}]' ;;
+  ssh) cat >/dev/null; shift 3; cd "$HOME" && sh -c "$*" ;;
 esac
 STUB
-chmod +x "$tmp/bin/kata" "$tmp/bin/coder-cli"
+cat >"$tmp/bin/gh" <<'STUB'
+#!/bin/sh
+[ "$(basename "$PWD")" = repo ] || exit 1
+case "$*" in *agent/kata-ab12*) echo MERGED ;; esac
+STUB
+cat >"$tmp/bin/tail" <<'STUB'
+#!/bin/sh
+echo 'DONE: opened a PR'
+STUB
+chmod +x "$tmp"/bin/*
+printf 'PATH="%s/bin:$PATH"\n' "$tmp" >"$tmp/home/.bash_profile"
 sed -i.bak "s#^export PATH=.*#export PATH=\"$tmp/bin:\$PATH\"#" "$tmp/monitor.sh"
-got=$(KATA_HERMES_TOKEN=x CODER_SESSION_TOKEN=x sh "$tmp/monitor.sh")
+got=$(HOME="$tmp/home" KATA_HERMES_TOKEN=x CODER_SESSION_TOKEN=x sh "$tmp/monitor.sh" | sed 's/ *$//')
 first=${table%% *}
-is "snapshot lists the queue, kata-* workspaces and their last log line" "$got" \
+is "snapshot: labelled queue, every kata-* workspace, log and PR state" "$got" \
   "kata $first next unowned: ab12
 workspace kata-ab12 running
-log kata-ab12: DONE: opened a PR"
+workspace kata-cd34 running
+workspace kata-ef56 stopped
+log kata-ab12: DONE: opened a PR
+pr kata-ab12: MERGED
+log kata-cd34: DONE: opened a PR
+pr kata-cd34: none"
 
 exit $fail
