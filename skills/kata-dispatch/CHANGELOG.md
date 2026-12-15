@@ -6,6 +6,29 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
+Combines 0.7.0 with the on-demand version that was installed in Hermes the same
+day. 0.7.0 was built from 0.6.0 and would have brought scheduled starts back.
+Skip it.
+
+### Changed
+
+- Nothing starts without approval. A run follows up on work in progress, lists
+  the ready issues labelled `harness:claude`, and stops. Naming the issues
+  approves them.
+- The list leaves out issues that already have a workspace, because a claim can
+  expire between runs.
+- Naming an issue without the label gets a question first.
+
+### Fixed
+
+- Retry pointed at the wrong steps and would have claimed the issue again.
+
+### Removed
+
+- `scripts/kata-monitor.sh`. Nothing calls it without a schedule.
+
 ## [0.7.0] - 2026-12-14
 
 ### Changed

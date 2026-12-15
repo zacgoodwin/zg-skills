@@ -1,7 +1,7 @@
 ---
 name: kata-dispatch
-description: Turn ready Kata issues into pull requests by starting one Coder `agent` workspace per issue, then close each issue when its PR merges. Use for the scheduled dispatch run and whenever Zac asks to dispatch, check or retry Kata work.
-version: 0.7.0
+description: Turn ready Kata issues into pull requests by starting one Coder `agent` workspace per issue, then close each issue when its PR merges. Run only when Zac asks in #coder to dispatch, check or retry Kata work; it never runs on a schedule.
+version: 0.8.0
 platforms: [linux]
 metadata:
   hermes:
@@ -43,13 +43,13 @@ Kata on Demeter is the only task list. Each ready issue becomes one Coder worksp
 - Only delete workspaces whose names start with `kata-`. Never delete any other workspace.
 - The Coder CLI is `coder-cli`. Never run `coder`: in this container that name starts the Hermes coder profile.
 - Never print, log or post a token.
-- Only take issues labelled `harness:claude`. That label is Zac's approval to build unattended. An issue without it may be a parent spec or unfinished, so leave it alone. Leave `harness:codex`, `harness:agy` and `harness:local` alone until Zac turns them on.
+- Only list and take issues labelled `harness:claude`. An issue without it may be a parent spec or unfinished. If Zac names one, say that the label is missing and ask before starting it. Leave `harness:codex`, `harness:agy` and `harness:local` alone until Zac turns them on.
 - Workspace name: `kata-` plus the issue ref, lowercase, every character outside a-z and 0-9 replaced with `-`, at most 32 characters. The name is how you find the issue's workspace later.
 - Put `kata <ref>` at the end of the task's first line. That line becomes the PR title.
 
 ## Each run
 
-Do part A first, then part B. Your reply is the #coder status line: when Zac asks in #coder it is posted there, and a scheduled run delivers it there. Do not look for a Discord tool. List only what changed in this run.
+When Zac asks for a run, do part A first, then part B. Your reply is the #coder status line. Do not look for a Discord tool. List only what changed in this run.
 
 ### A. Follow up on work already started
 
@@ -68,10 +68,13 @@ Do part A first, then part B. Your reply is the #coder status line: when Zac ask
 
 ### B. Start new work
 
-1. Count the `kata-*` workspaces from the `agent` template whose agent is still working. One that only waits for its PR to merge does not count. Stop here if the count is MAX_RUNNING or more, or if there are MAX_WORKSPACES or more in total. In the second case, report which PRs are waiting.
-2. For each project in the table, `kata next --unowned --label harness:claude --json`. The label goes in the query: `next` returns one issue, so an unlabelled one at the front would otherwise hide the rest.
-3. Claim it: `kata claim <ref> --if-unowned --ttl 6h --comment "Dispatching this issue to a Coder agent workspace from the agent template."`. If the claim fails, someone else has it: move on.
-4. Write a parameter file, for example `/tmp/kata-<ref>.yaml`:
+Zac reviews tickets before any work starts, so never start an issue he has not approved in this conversation.
+
+1. If Zac named the issues to start (for example "dispatch vbke and x1y2"), those are approved: go to step 3 and start them in the order given.
+2. Otherwise list the candidates and stop. For each project in the table, run `kata ready --unowned --label harness:claude --json`, leave out any issue that already has a `kata-*` workspace (its claim may have expired between runs), and reply with one line per candidate: ref, title, harness label. Below those, list the issues whose workspace is kept after a `Failed:` comment as "needs a retry". End with "Reply with the refs to start." Start nothing.
+3. Before starting, count the `kata-*` workspaces from the `agent` template whose agent is still working. One that only waits for its PR to merge does not count. Start at most MAX_RUNNING minus that count, and never go over MAX_WORKSPACES in total. Tell Zac which approved issues are waiting for a free slot, and which PRs are waiting for a merge if those fill the total.
+4. Claim it: `kata claim <ref> --if-unowned --ttl 6h --comment "Dispatching this issue to a Coder agent workspace from the agent template."`. If the claim fails, someone else has it: say so and move on.
+5. Write a parameter file, for example `/tmp/kata-<ref>.yaml`:
 
    ```yaml
    repo: <owner/name from the table>
@@ -84,13 +87,12 @@ Do part A first, then part B. Your reply is the #coder status line: when Zac ask
    ```
 
    Add `check_command: <value>` only when the table has one.
-5. `coder-cli create <workspace> --template agent --rich-parameter-file /tmp/kata-<ref>.yaml --use-parameter-defaults --yes`, then delete the parameter file.
-6. `kata comment <ref> --body "Started Coder workspace <workspace> on the agent template for this issue."` and report "<ref> started in <workspace>".
-7. Start at most MAX_RUNNING minus the count from step 1 in one run.
+6. `coder-cli create <workspace> --template agent --rich-parameter-file /tmp/kata-<ref>.yaml --use-parameter-defaults --yes`, then delete the parameter file.
+7. `kata comment <ref> --body "Started Coder workspace <workspace> on the agent template for this issue."` and report "<ref> started in <workspace>".
 
 ## Retry
 
-Only when Zac asks for a retry of an issue you hold: `coder-cli delete <workspace> --yes` for the old workspace, then do steps 4 to 6 of part B for that issue with the same workspace name. It is already claimed by you, so skip the claim. Never use `coder-cli update` or `coder-cli start` for a retry: the task only runs when a workspace is created.
+Only when Zac asks for a retry of an issue you hold: `coder-cli delete <workspace> --yes` for the old workspace, then do steps 5 to 7 of part B for that issue with the same workspace name. It is already claimed by you, so skip the claim. Never use `coder-cli update` or `coder-cli start` for a retry: the task only runs when a workspace is created.
 
 ## When unsure
 
