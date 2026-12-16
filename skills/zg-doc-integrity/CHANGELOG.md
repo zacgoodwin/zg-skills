@@ -4,6 +4,8 @@ All notable changes to `zg-doc-integrity`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
 ### Fixed
 
 - **Outside CLI discovery seats survive a large document set.** The seat was
